@@ -262,7 +262,7 @@ public class LocalPrinter : IDisposable, INotifyPropertyChanged
         // Update properties from the report - SetProperty will raise PropertyChanged events
         BedTemperature = report.Print.BedTemperature;
         NozzleTemperature = report.Print.NozzleTemperature;
-        PrintProgress = report.Print.Percent ?? report.Print.McPercent ?? 0;
+        PrintProgress = GetPrintProgress(report.Print, PrintProgress);
         CurrentFileName = report.Print.GcodeFile;
         State = report.Print.GetPrinterState() ?? State;
         CurrentLayer = report.Print.LayerNum;
@@ -345,6 +345,17 @@ public class LocalPrinter : IDisposable, INotifyPropertyChanged
         }
 
         ReportReceived?.Invoke(this, EventArgs.Empty);
+    }
+
+    internal static int GetPrintProgress(PrintInternal print, int currentProgress)
+    {
+        var reportedProgress = print.Percent is > 0
+            ? print.Percent
+            : print.McPercent is > 0
+                ? print.McPercent
+                : print.Percent ?? print.McPercent;
+
+        return reportedProgress ?? currentProgress;
     }
 
     protected virtual void Dispose(bool disposing)

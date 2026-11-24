@@ -1,4 +1,4 @@
-export type PrinterConnectionState = 'Connecting' | 'Online' | 'Offline' | 'Unknown';
+export type PrinterConnectionState = 'Connecting' | 'Online' | 'Printing' | 'Offline' | 'Unknown';
 
 export interface PrinterStatusUpdate {
   id: string;

@@ -85,6 +85,8 @@
             class="rounded-full px-2 py-1 text-xs font-semibold"
             [class.bg-emerald-100]="status === 'Online'"
             [class.text-emerald-800]="status === 'Online'"
+            [class.bg-blue-100]="status === 'Printing'"
+            [class.text-blue-800]="status === 'Printing'"
             [class.bg-red-100]="status === 'Offline'"
             [class.text-red-800]="status === 'Offline'"
             [class.bg-amber-100]="status === 'Connecting'"

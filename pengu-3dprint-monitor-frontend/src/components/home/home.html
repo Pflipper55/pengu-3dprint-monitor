@@ -26,24 +26,26 @@
       </div>
 
       <p-tabs [value]="activeTab()">
-        <p-tablist>
-          <p-tab value="printers" routerLink="/printers">
-            <i class="pi pi-print"></i>
-            Printers
-          </p-tab>
-          <p-tab value="nozzles" routerLink="/nozzles">
-            <i class="pi pi-sort-down"></i>
-            Nozzles
-          </p-tab>
-          <p-tab value="filaments" routerLink="/filaments">
-            <i class="pi pi-palette"></i>
-            Filaments
-          </p-tab>
-          <p-tab value="beds" routerLink="/beds">
-            <i class="pi pi-stop"></i>
-            Beds
-          </p-tab>
-        </p-tablist>
+        @if (activeTab() !== 'dashboard') {
+          <p-tablist>
+            <p-tab value="printers" routerLink="/printers">
+              <i class="pi pi-print"></i>
+              Printers
+            </p-tab>
+            <p-tab value="nozzles" routerLink="/nozzles">
+              <i class="pi pi-sort-down"></i>
+              Nozzles
+            </p-tab>
+            <p-tab value="filaments" routerLink="/filaments">
+              <i class="pi pi-palette"></i>
+              Filaments
+            </p-tab>
+            <p-tab value="beds" routerLink="/beds">
+              <i class="pi pi-stop"></i>
+              Beds
+            </p-tab>
+          </p-tablist>
+        }
         <p-tabpanels>
           <p-tabpanel [value]="activeTab()">
             <router-outlet />

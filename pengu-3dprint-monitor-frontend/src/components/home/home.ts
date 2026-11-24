@@ -20,7 +20,8 @@ export class Home {
   protected readonly activeTab = signal(this.currentRoute());
 
   protected readonly navigationItems: MenuItem[] = [
-    { label: 'Hardware', icon: 'pi pi-cog', routerLink: '/' },
+    { label: 'Dashboard', icon: 'pi pi-chart-bar', routerLink: '/dashboard' },
+    { label: 'Hardware', icon: 'pi pi-cog', routerLink: '/printers' },
   ];
 
   constructor() {

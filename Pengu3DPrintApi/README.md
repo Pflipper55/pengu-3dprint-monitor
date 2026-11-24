@@ -60,4 +60,16 @@ The SignalR hub is available at `/hubs/printer-status`. Clients can invoke
 `Online` means a printer report was received within the last 30 seconds. Failed or
 stale connections are retried every 10 seconds. Database changes are reconciled within
 10 seconds. The web application connects to this hub and displays status in the
-printers table; print-job telemetry is not included.
+printers table.
+
+The active print dashboard uses a separate SignalR hub at `/hubs/print-progress`.
+Clients can invoke `GetActivePrints` for a current snapshot and listen for:
+
+- `PrintProgressChanged`: `{ id, printerName, currentFileName, progress, currentLayer,
+  totalLayers, remainingMinutes, version }` while a printer is in the BambuSharp
+  `Running` state.
+- `PrintJobRemoved`: `{ id, version }` when a printer is no longer actively printing
+  or its connection is removed.
+
+Print progress is read from the same BambuSharp connections used for online status;
+the API does not open a second MQTT connection per printer.

@@ -19,24 +19,38 @@ public sealed class PrinterConnectionManager : BackgroundService
 
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IHubContext<PrinterStatusHub> _hubContext;
+    private readonly IHubContext<PrintProgressHub> _printProgressHubContext;
     private readonly ILogger<PrinterConnectionManager> _logger;
     private readonly ConcurrentDictionary<Guid, ManagedPrinter> _connections = new();
     private readonly ConcurrentDictionary<Guid, PrinterStatusUpdate> _statuses = new();
+    private readonly object _activePrintsLock = new();
+    private readonly Dictionary<Guid, PrintProgressUpdate> _activePrints = [];
     private long _statusVersion;
+    private long _printProgressVersion;
 
     public PrinterConnectionManager(
         IServiceScopeFactory scopeFactory,
         IHubContext<PrinterStatusHub> hubContext,
+        IHubContext<PrintProgressHub> printProgressHubContext,
         ILogger<PrinterConnectionManager> logger)
     {
         _scopeFactory = scopeFactory;
         _hubContext = hubContext;
+        _printProgressHubContext = printProgressHubContext;
         _logger = logger;
     }
 
     public IReadOnlyCollection<PrinterStatusUpdate> GetCurrentStatuses()
     {
         return _statuses.Values.ToArray();
+    }
+
+    public IReadOnlyCollection<PrintProgressUpdate> GetActivePrints()
+    {
+        lock (_activePrintsLock)
+        {
+            return _activePrints.Values.ToArray();
+        }
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -87,6 +101,7 @@ public sealed class PrinterConnectionManager : BackgroundService
                 printer.IP,
                 printer.AccessCode,
                 printer.SerialNumber,
+                printer.Name,
                 printer.PrinterType,
             })
             .ToListAsync(cancellationToken);
@@ -98,6 +113,7 @@ public sealed class PrinterConnectionManager : BackgroundService
                 printer.IP.ToString(),
                 printer.AccessCode,
                 printer.SerialNumber,
+                printer.Name,
                 printer.PrinterType));
 
         foreach (var current in _connections.Values.ToArray())
@@ -106,6 +122,7 @@ public sealed class PrinterConnectionManager : BackgroundService
             if (!isStillConfigured || current.Configuration != desired)
             {
                 await StopConnectionAsync(current);
+                RemoveActivePrint(current.Configuration.Id);
 
                 if (!isStillConfigured)
                 {
@@ -175,7 +192,13 @@ public sealed class PrinterConnectionManager : BackgroundService
             EventHandler reportHandler = (_, _) =>
             {
                 Interlocked.Exchange(ref lastReportUtcTicks, DateTimeOffset.UtcNow.UtcTicks);
-                SetStatus(connection.Configuration.Id, "Online");
+                if (printer is not null)
+                {
+                    SetStatus(
+                        connection.Configuration.Id,
+                        GetConnectionStatus(printer));
+                    UpdateActivePrint(connection.Configuration, printer);
+                }
             };
 
             try
@@ -194,7 +217,7 @@ public sealed class PrinterConnectionManager : BackgroundService
                 }
 
                 Interlocked.Exchange(ref lastReportUtcTicks, DateTimeOffset.UtcNow.UtcTicks);
-                SetStatus(connection.Configuration.Id, "Online");
+                SetStatus(connection.Configuration.Id, GetConnectionStatus(printer));
 
                 while (!lifetime.IsCancellationRequested)
                 {
@@ -282,6 +305,11 @@ public sealed class PrinterConnectionManager : BackgroundService
 
     private void SetStatus(Guid printerId, string status)
     {
+        if (status == "Offline")
+        {
+            RemoveActivePrint(printerId);
+        }
+
         while (true)
         {
             if (_statuses.TryGetValue(printerId, out var current))
@@ -315,6 +343,86 @@ public sealed class PrinterConnectionManager : BackgroundService
 
             _ = BroadcastStatusAsync(initialUpdate);
             return;
+        }
+    }
+
+    private void UpdateActivePrint(PrinterConfiguration configuration, LocalPrinter printer)
+    {
+        if (printer.State is not (PrinterState.Running or PrinterState.Printing))
+        {
+            RemoveActivePrint(configuration.Id);
+            return;
+        }
+
+        PrintProgressUpdate update;
+        lock (_activePrintsLock)
+        {
+            update = new PrintProgressUpdate(
+                configuration.Id,
+                configuration.Name,
+                printer.CurrentFileName,
+                Math.Clamp(printer.PrintProgress, 0, 100),
+                printer.CurrentLayer,
+                printer.TotalLayers,
+                Math.Max(printer.RemainingMinutes, 0),
+                ++_printProgressVersion);
+            _activePrints[configuration.Id] = update;
+        }
+
+        _ = BroadcastPrintProgressAsync(update);
+    }
+
+    private static string GetConnectionStatus(LocalPrinter printer)
+    {
+        return printer.State is PrinterState.Running or PrinterState.Printing
+            ? "Printing"
+            : "Online";
+    }
+
+    private void RemoveActivePrint(Guid printerId)
+    {
+        PrintJobRemovedUpdate? update = null;
+        lock (_activePrintsLock)
+        {
+            if (_activePrints.Remove(printerId))
+            {
+                update = new PrintJobRemovedUpdate(printerId, ++_printProgressVersion);
+            }
+        }
+
+        if (update is not null)
+        {
+            _ = BroadcastPrintJobRemovedAsync(update);
+        }
+    }
+
+    private async Task BroadcastPrintProgressAsync(PrintProgressUpdate update)
+    {
+        try
+        {
+            await _printProgressHubContext.Clients.All.SendAsync("PrintProgressChanged", update);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(
+                "Could not broadcast print progress for printer {PrinterId}. Error type: {ErrorType}",
+                update.Id,
+                exception.GetType().Name);
+        }
+    }
+
+    private async Task BroadcastPrintJobRemovedAsync(PrintJobRemovedUpdate update)
+    {
+        try
+        {
+            await _printProgressHubContext.Clients.All.SendAsync("PrintJobRemoved", update);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(
+                "Could not broadcast print-job removal for printer {PrinterId}. Error type: {ErrorType}",
+                update.Id,
+                exception.GetType().Name);
         }
     }
 
@@ -367,5 +475,6 @@ public sealed class PrinterConnectionManager : BackgroundService
         string Ip,
         string AccessCode,
         string SerialNumber,
+        string Name,
         EPrinterType PrinterType);
 }

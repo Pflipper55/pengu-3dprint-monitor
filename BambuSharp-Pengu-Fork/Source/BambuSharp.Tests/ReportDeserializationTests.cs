@@ -54,6 +54,32 @@ public class ReportDeserializationTests
         Assert.Equal("Rpi_4_Case_Bottom.stl + Rpi_4_Case_Top.stl", print.SubtaskName);
     }
 
+    [Theory]
+    [InlineData(0, 96, 96)]
+    [InlineData(42, 96, 42)]
+    [InlineData(0, 0, 0)]
+    public void PrintProgress_ShouldUseMachineControllerPercentWhenJobPercentIsZero(
+        int? percent,
+        int? machineControllerPercent,
+        int expected)
+    {
+        var print = new PrintInternal
+        {
+            Percent = percent,
+            McPercent = machineControllerPercent,
+        };
+
+        Assert.Equal(expected, LocalPrinter.GetPrintProgress(print, 0));
+    }
+
+    [Fact]
+    public void PrintProgress_ShouldPreserveLastKnownValueWhenPartialReportOmitsPercentages()
+    {
+        var print = new PrintInternal();
+
+        Assert.Equal(96, LocalPrinter.GetPrintProgress(print, 96));
+    }
+
     [Fact]
     public void Print3D_ShouldHaveLayerInformation()
     {

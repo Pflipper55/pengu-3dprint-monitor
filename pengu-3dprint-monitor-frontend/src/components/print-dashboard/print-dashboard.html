@@ -1,0 +1,18 @@
+<section aria-labelledby="print-dashboard-title">
+  <div class="mb-5">
+    <h2 id="print-dashboard-title" class="text-xl font-semibold">Currently printing</h2>
+    <p class="mt-1 text-sm text-slate-600">Live progress from your active printers.</p>
+  </div>
+
+  @if (activePrints().length > 0) {
+    <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      @for (print of activePrints(); track print.id) {
+        <app-active-print-card [print]="print" />
+      }
+    </div>
+  } @else {
+    <p-message severity="info" icon="pi pi-info-circle">
+      No printers are currently printing.
+    </p-message>
+  }
+</section>

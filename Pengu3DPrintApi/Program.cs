@@ -45,5 +45,6 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapHub<PrinterStatusHub>("/hubs/printer-status");
+app.MapHub<PrintProgressHub>("/hubs/print-progress");
 
 app.Run();

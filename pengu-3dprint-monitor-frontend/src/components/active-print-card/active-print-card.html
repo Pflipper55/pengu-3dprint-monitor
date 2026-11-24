@@ -1,0 +1,17 @@
+<p-card [header]="print.printerName" [subheader]="print.currentFileName || 'Print in progress'">
+  <div class="mb-4 flex items-center justify-between gap-4">
+    <p-tag value="Printing" severity="success" />
+    <span class="text-lg font-semibold">{{ print.progress }}%</span>
+  </div>
+
+  <p-progressbar [value]="print.progress" [showValue]="false" />
+
+  <div class="mt-4 flex flex-wrap justify-between gap-x-6 gap-y-2 text-sm text-slate-600">
+    @if (print.totalLayers > 0) {
+      <span>Layer {{ print.currentLayer }} of {{ print.totalLayers }}</span>
+    }
+    @if (print.remainingMinutes > 0) {
+      <span>{{ print.remainingMinutes }} min remaining</span>
+    }
+  </div>
+</p-card>
