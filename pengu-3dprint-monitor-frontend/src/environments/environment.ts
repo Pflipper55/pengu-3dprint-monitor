@@ -1,3 +1,3 @@
 export const environment = {
-  apiUrl: 'PENDING',
+  apiUrl: 'http://localhost:5066',
 };

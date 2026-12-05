@@ -53,10 +53,25 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT}
       - DefaultConnection=Host=postgres;Port=5432;Database=$POSTGRES_DB;Username=$POSTGRES_USER;Password=$POSTGRES_PASSWORD
+      - AllowedOrigins=http://localhost:8080,http://127.0.0.1:8080
     ports:
       - '5066:5066'
     networks:
       - isolated
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./pengu-3dprint-monitor-frontend
+      dockerfile: Dockerfile
+    image: pengu3dprintmonitorfrontend:latest
+    container_name: pengu_3dprint_monitor_frontend
+    ports:
+      - '8080:80'
+    depends_on:
+      - api
+    networks:
+      - public
     restart: unless-stopped
 
 volumes:
