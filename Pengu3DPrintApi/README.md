@@ -26,17 +26,18 @@ ALTER ROLE pengu WITH LOGIN PASSWORD '<POSTGRES_PASSWORD>';
 
 Replace `<POSTGRES_PASSWORD>` with the value configured for the Compose database. Do not remove the volume unless its data is disposable.
 
-Restore the local EF CLI tool and create/apply migrations from the repository root:
+The API applies pending migrations automatically when it starts.
+
+Restore the local EF CLI tool and create a migration after changing the model:
 
 ```sh
 dotnet tool restore
-dotnet ef migrations add InitialCreate --project Pengu3DPrintApi
-dotnet ef database update --project Pengu3DPrintApi
+dotnet ef migrations add <MigrationName> --project Pengu3DPrintApi
 ```
 
 Add entity types and corresponding `DbSet<T>` properties to `PenguMonitorDbContext` before creating migrations that include application tables.
 
-Apply pending schema migrations after updating the API:
+To apply migrations manually during development:
 
 ```sh
 dotnet ef database update --project Pengu3DPrintApi

@@ -67,17 +67,20 @@ The database and pgAdmin data are stored in named Docker volumes
 
 ## Database migrations
 
-On a new database, apply the Entity Framework Core migrations from the
-repository root. This requires the .NET 10 SDK and the local EF tool:
+The API automatically applies pending Entity Framework Core migrations when it
+starts. Compose waits until PostgreSQL is healthy before starting the API.
+
+To add a migration after changing the data model, install the .NET 10 SDK and
+run these commands from the repository root:
 
 ```sh
 dotnet tool restore
-dotnet ef database update --project Pengu3DPrintApi
+dotnet ef migrations add <MigrationName> --project Pengu3DPrintApi
 ```
 
-Make sure the development connection string uses the same database credentials
-as `.env`. See [the API README](Pengu3DPrintApi/README.md) for database setup
-details and printer connectivity.
+The API applies the new migration on its next startup. See
+[the API README](Pengu3DPrintApi/README.md) for database setup details and
+printer connectivity.
 
 ## Run the frontend for development
 
