@@ -71,6 +71,7 @@ services:
     depends_on:
       - api
     networks:
+      - isolated
       - public
     restart: unless-stopped
 

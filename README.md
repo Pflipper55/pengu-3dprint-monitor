@@ -45,8 +45,10 @@ Open the application and supporting services at:
 
 The API connects to PostgreSQL using the Compose service name `postgres`.
 pgAdmin can connect to the database using host `postgres` and port `5432`.
-The frontend is configured for local use and calls the API at
-`http://localhost:5066`.
+In Docker, Nginx proxies API and SignalR requests to the API service. This keeps
+browser requests on the frontend's origin, so the application also works when
+opened through a local DNS name or LAN address. Port `5066` remains published
+for direct API access.
 
 View service status and logs with:
 
