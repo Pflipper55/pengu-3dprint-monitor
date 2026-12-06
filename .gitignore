@@ -69,3 +69,5 @@ Pengu3DPrintApi/appsettings.Production.json
 pengu-3dprint-monitor-frontend/src/environments/environment.production.ts
 *.md
 !README.md
+*.gcode*
+PenguGCodeSorter/appsettings.Development.json
