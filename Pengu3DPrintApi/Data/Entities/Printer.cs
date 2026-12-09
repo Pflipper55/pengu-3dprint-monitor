@@ -13,6 +13,9 @@ public class Printer
 
     public IPAddress IP { get; set; } = IPAddress.None;
 
+    /// <summary>
+    /// Yes I know that a access code in the database. But its a local application only with intention of internal network use only.
+    /// </summary>
     public string AccessCode { get; set; } = string.Empty;
 
     public string SerialNumber { get; set; } = string.Empty;
